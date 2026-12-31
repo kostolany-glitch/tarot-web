@@ -1,0 +1,1415 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>塔羅占卜桌 · MVP</title>
+  <style>
+    /* =========================================
+       1. 高對比深午夜藍 × 復古霧金設計系統
+       ========================================= */
+    :root {
+      --bg-fallback-1: #070b18;
+      --bg-fallback-2: #101936;
+      --bg-fallback-3: #1b2852;
+
+      /* 區塊卡片：提高不透明度與溫暖金邊，與背景明確分離 */
+      --surface-card: rgba(20, 28, 52, 0.88);
+      --surface-item: rgba(26, 36, 66, 0.92);
+      --surface-input: rgba(32, 43, 76, 0.94);
+      --surface-dim: rgba(16, 22, 42, 0.58);
+
+      --border-card: rgba(226, 194, 128, 0.42);
+      --border-input: rgba(235, 203, 139, 0.6);
+      --border-gold-bright: #f5d58e;
+      --border-subtle: rgba(226, 194, 128, 0.25);
+
+      /* 高可讀性字色系統（無暗灰低對比字） */
+      --text-primary: #faf7f0;
+      --text-secondary: #e2e7f5;
+      --text-gold: #f0d9a0;
+      --text-placeholder: rgba(226, 231, 245, 0.65);
+
+      /* 牌庫計數器專屬色 */
+      --count-gold: #ffd166;
+      --count-blue: #7dd3fc;
+
+      /* 主行動按鈕（復古亮金） */
+      --gold-grad-start: #f2d288;
+      --gold-grad-end: #c99b49;
+      --gold-btn-text: #121624;
+
+      /* 正逆位與補牌徽章 */
+      --upright-bg: rgba(24, 108, 82, 0.55);
+      --upright-border: rgba(110, 231, 183, 0.65);
+      --upright-text: #a7f3d0;
+
+      --reversed-bg: rgba(153, 38, 52, 0.55);
+      --reversed-border: rgba(251, 113, 133, 0.65);
+      --reversed-text: #fecdd3;
+
+      --clarifier-bg: rgba(84, 52, 128, 0.52);
+      --clarifier-border: rgba(216, 180, 254, 0.6);
+      --clarifier-text: #f3e8ff;
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 18px rgba(226, 194, 128, 0.08);
+      --glow-gold: 0 0 18px rgba(245, 213, 142, 0.35);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      --font-serif: "Noto Serif TC", "Songti TC", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* =========================================
+       2. 固定雙背景圖（微提亮、無暗遮罩）+ 星夜漸層 Fallback
+       ========================================= */
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      font-size: 16px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(240, 217, 160, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 75%, rgba(125, 211, 252, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 50% 18%, var(--bg-fallback-3) 0%, var(--bg-fallback-2) 48%, var(--bg-fallback-1) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 獨立固定底層：長頁面捲動時不拉伸、不模糊 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image: url("./tarot_background_q82.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: brightness(1.22) contrast(1.06);
+      transform: translateZ(0);
+    }
+
+    /* 手機與直立平板自動切換直式背景 */
+    @media (orientation: portrait) {
+      body::before {
+        background-image: url("./tarot_background_portrait_q82.jpg");
+      }
+    }
+
+    /* =========================================
+       3. 主容器與毛玻璃卡片
+       ========================================= */
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 16px 88px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      background: var(--surface-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.42rem;
+      font-weight: 700;
+      color: var(--text-gold);
+      letter-spacing: 0.06em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    section.step-card {
+      background: var(--surface-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(240, 217, 160, 0.16);
+      color: var(--text-gold);
+      border: 1px solid var(--border-card);
+    }
+
+    .step-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================
+       4. 牌庫計數器（左金動畫 / 右藍固定）
+       ========================================= */
+    .deck-badge {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      background: var(--surface-input);
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-input);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .remain-num {
+      display: inline-block;
+      min-width: 2ch;
+      text-align: right;
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--count-gold);
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.15s ease, text-shadow 0.15s ease;
+    }
+
+    .remain-num.shuffling {
+      color: #ffe89e;
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.85);
+    }
+
+    .remain-num.pop {
+      animation: goldPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes goldPop {
+      0%   { transform: scale(1); text-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+      40%  { transform: scale(1.38); text-shadow: 0 0 18px rgba(255, 209, 102, 1); }
+      100% { transform: scale(1); text-shadow: 0 0 6px rgba(255, 209, 102, 0.4); }
+    }
+
+    .total-num {
+      font-weight: 700;
+      color: var(--count-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================
+       5. 高對比可編輯欄位（與按鈕及靜態文字明確區分）
+       ========================================= */
+    textarea, select {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      color: var(--text-primary);
+      background: var(--surface-input);
+      border: 1.5px solid var(--border-input);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    textarea::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--border-gold-bright);
+      background: rgba(38, 51, 89, 0.98);
+      box-shadow: 0 0 0 3px rgba(245, 213, 142, 0.28), inset 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    select option {
+      background: #1b2442;
+      color: var(--text-primary);
+    }
+
+    /* =========================================
+       6. 按鈕系統
+       ========================================= */
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      min-height: 50px;
+      border: 1px solid var(--border-card);
+      background: rgba(34, 46, 82, 0.9);
+      color: var(--text-primary);
+      transition: transform 0.1s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* 亮金主行動 CTA */
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-grad-start) 0%, var(--gold-grad-end) 100%);
+      color: var(--gold-btn-text);
+      border: 1px solid #fae3ac;
+      font-weight: 800;
+      box-shadow: 0 4px 18px rgba(240, 217, 160, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 6px 22px rgba(240, 217, 160, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    /* 鎖定態（尚未選擇抽牌模式） */
+    .btn-locked {
+      background: rgba(24, 32, 56, 0.65);
+      color: rgba(226, 231, 245, 0.58);
+      border: 1.5px dashed rgba(226, 231, 245, 0.32);
+      box-shadow: none;
+    }
+
+    /* =========================================
+       7. 02 牌陣選擇網格
+       ========================================= */
+    .spread-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .spread-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 15px 16px;
+      min-height: 92px;
+      background: var(--surface-item);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .spread-btn.selected {
+      border-color: var(--border-gold-bright);
+      background: rgba(42, 54, 92, 0.94);
+      box-shadow: 0 0 0 1.5px var(--border-gold-bright), var(--glow-gold);
+    }
+
+    .spread-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .spread-name {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--text-primary);
+    }
+
+    .spread-btn.selected .spread-name {
+      color: var(--text-gold);
+    }
+
+    .spread-desc {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .rec-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(240, 217, 160, 0.22);
+      color: var(--text-gold);
+      border: 1px solid var(--border-gold-bright);
+      white-space: nowrap;
+    }
+
+    /* =========================================
+       8. 03 二選一抽牌模式（立體觸感＋亮暗區分）
+       ========================================= */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .mode-btn {
+      flex-direction: column;
+      padding: 15px 12px;
+      min-height: 68px;
+      background: linear-gradient(180deg, rgba(40, 53, 94, 0.92) 0%, rgba(25, 34, 64, 0.96) 100%);
+      border: 1.5px solid rgba(226, 194, 128, 0.42);
+      color: var(--text-primary);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .mode-btn .mode-sub {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* 選中態：亮金邊框＋溫暖光暈＋微微下壓立體感 */
+    .mode-btn.selected {
+      background: linear-gradient(180deg, rgba(72, 58, 34, 0.95) 0%, rgba(44, 35, 22, 0.98) 100%);
+      border-color: var(--border-gold-bright);
+      color: var(--text-gold);
+      box-shadow: 0 0 0 1.5px var(--border-gold-bright), var(--glow-gold), inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      transform: translateY(1px);
+    }
+
+    .mode-btn.selected .mode-sub {
+      color: #f6e4b8;
+    }
+
+    /* 未選中（另一顆已選時）：退居低調暗態 */
+    .mode-btn.dimmed {
+      background: var(--surface-dim);
+      border-color: rgba(226, 194, 128, 0.18);
+      color: rgba(226, 231, 245, 0.55);
+      box-shadow: none;
+      opacity: 0.65;
+    }
+
+    .mode-btn.dimmed .mode-sub {
+      color: rgba(226, 231, 245, 0.48);
+    }
+
+    /* =========================================
+       9. 04 列陣卡片與底部抽牌按鈕
+       ========================================= */
+    .result-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .result-item {
+      padding: 14px 16px;
+      background: var(--surface-item);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      animation: fadeSlideIn 0.24s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .pos-tag {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-gold);
+    }
+
+    .card-name {
+      font-weight: 700;
+      font-size: 1.04rem;
+      color: var(--text-primary);
+    }
+
+    .orient-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .orient-upright {
+      background: var(--upright-bg);
+      border-color: var(--upright-border);
+      color: var(--upright-text);
+    }
+
+    .orient-reversed {
+      background: var(--reversed-bg);
+      border-color: var(--reversed-border);
+      color: var(--reversed-text);
+    }
+
+    .card-kw {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .clarifier-sub {
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      background: var(--clarifier-bg);
+      border: 1px solid var(--clarifier-border);
+      border-left: 3px solid var(--clarifier-text);
+      color: var(--clarifier-text);
+      font-size: 0.9rem;
+    }
+
+    .draw-action-footer {
+      margin-top: 16px;
+    }
+
+    .draw-complete-msg {
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--upright-bg);
+      border: 1px solid var(--upright-border);
+      color: var(--upright-text);
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+
+    .empty-placeholder {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      background: rgba(26, 36, 66, 0.55);
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-card);
+    }
+
+    /* =========================================
+       10. 05 補牌與 06 Prompt 區塊
+       ========================================= */
+    .helper-text {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin: 0 0 10px;
+    }
+
+    .clarifier-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .clarifier-controls select {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .prompt-box {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      min-height: 235px;
+      line-height: 1.58;
+      white-space: pre-wrap;
+      color: var(--text-primary);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .toast {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--upright-bg);
+      border: 1px solid var(--upright-border);
+      color: var(--upright-text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: center;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 窄螢幕手機響應式調整 */
+    @media (max-width: 520px) {
+      .container {
+        padding: 16px 12px 72px;
+      }
+      section.step-card {
+        padding: 16px;
+      }
+      .spread-grid,
+      .mode-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 頂部標題列 -->
+    <header>
+      <div class="title-group">
+        <h1>✦ 塔羅占卜桌 · MVP</h1>
+        <p>78 張偉特全牌組 · Fisher-Yates 真隨機</p>
+      </div>
+      <button type="button" id="btnResetTop" class="btn-sm">↻ 開新占卜</button>
+    </header>
+
+    <!-- 01 問題 -->
+    <section class="step-card">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">01</span> 【問題】</h2>
+      </div>
+      <textarea id="questionInput" placeholder="輸入你想占卜的問題（例如：2027 年我的事業與副業運勢如何？或是：該選 A 方案還是 B 方案？）"></textarea>
+      <p id="recHint" class="helper-text" style="margin-top: 9px; margin-bottom: 0; color: var(--text-gold);"></p>
+    </section>
+
+    <!-- 02 牌陣 -->
+    <section class="step-card">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">02</span> 【牌陣】</h2>
+      </div>
+      <div id="spreadGrid" class="spread-grid"></div>
+    </section>
+
+    <!-- 03 抽牌 -->
+    <section class="step-card">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">03</span> 【抽牌】</h2>
+        <div class="step-header-right">
+          <span class="deck-badge">
+            牌庫剩餘：<span id="remainCount" class="remain-num">78</span> / <span class="total-num">78</span> 張
+          </span>
+          <button type="button" id="btnResetDeck" class="btn-sm">↻ 重洗</button>
+        </div>
+      </div>
+
+      <div class="mode-tabs">
+        <button type="button" id="modeOneBtn" class="mode-btn">
+          <span>一張張抽（儀式感）</span>
+          <span class="mode-sub">逐張揭曉每個位置</span>
+        </button>
+        <button type="button" id="modeAllBtn" class="mode-btn">
+          <span>一鍵全抽（快速）</span>
+          <span class="mode-sub">一次展開完整牌陣</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 04 列陣（抽牌按鈕位於卡片最下方） -->
+    <section class="step-card">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">04</span> 【列陣】</h2>
+      </div>
+      <div id="resultContainer">
+        <div class="empty-placeholder">尚未抽牌，請先於上方選擇抽牌方式。</div>
+      </div>
+      <div id="drawActionFooter" class="draw-action-footer"></div>
+    </section>
+
+    <!-- 05 次選：補牌澄清（選填） -->
+    <section id="clarifierSection" class="step-card hidden">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">05</span> 【次選】補牌澄清（選填）</h2>
+        <span id="clarifierCountBadge" class="deck-badge">已補：0 / 2 張</span>
+      </div>
+      <p class="helper-text">若某個位置的牌義讓你感到模糊，可從剩餘牌庫中針對該位置加抽 1 張澄清牌（每局最多 2 張）。此步驟為選填，可直接前往下方複製 Prompt。</p>
+      <div class="clarifier-controls">
+        <select id="clarifierTargetSelect" aria-label="選擇要補牌的位置"></select>
+        <button type="button" id="btnDrawClarifier" class="btn-gold">補抽 1 張澄清牌</button>
+      </div>
+    </section>
+
+    <!-- 06 解析：AI 解牌 Prompt -->
+    <section id="promptSection" class="step-card hidden">
+      <div class="step-header">
+        <h2 class="step-title"><span class="step-num">06</span> 【解析】AI 解牌 Prompt</h2>
+      </div>
+      <p class="helper-text">已自動彙整你的提問、牌陣、正逆位與補牌結果，複製後直接貼給任何 AI 即可開始解牌。</p>
+      <textarea id="promptOutput" class="prompt-box" readonly></textarea>
+      <div class="action-row">
+        <button type="button" id="btnCopyPrompt" class="btn-gold btn-full">📋 複製完整解牌 Prompt</button>
+        <button type="button" id="btnResetBottom" class="btn-full">↻ 重新洗牌／開新占卜</button>
+      </div>
+      <div id="copyToast" class="toast">✓ 已複製！可直接貼給 AI 解牌</div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. 完整 78 張偉特塔羅牌資料庫（正體中文＋英文）
+         ========================================= */
+      const MAJOR_ARCANA = [
+        { id: 'M00', zh: '0 愚者', en: 'The Fool', u: '新開始、冒險、無畏、純真、信任直覺', r: '魯莽、猶豫不決、過度天真、逃避責任' },
+        { id: 'M01', zh: '1 魔術師', en: 'The Magician', u: '資源齊備、行動力、創造力、專注顯化', r: '資源分散、缺乏計畫、自我懷疑、操弄' },
+        { id: 'M02', zh: '2 女祭司', en: 'The High Priestess', u: '直覺、潛意識、靜觀其變、內在智慧', r: '忽略直覺、表面化、秘密揭露、內心混亂' },
+        { id: 'M03', zh: '3 皇后', en: 'The Empress', u: '豐盛、滋養、創造力、感官享受、成長', r: '創意受阻、過度依賴、忽略自我照顧、停滯' },
+        { id: 'M04', zh: '4 皇帝', en: 'The Emperor', u: '秩序、權威、結構、穩固基礎、紀律', r: '過度控制、僵化固執、缺乏紀律、權力失衡' },
+        { id: 'M05', zh: '5 教皇', en: 'The Hierophant', u: '傳統、指導、學習、體制規範、信念', r: '打破常規、挑戰權威、僵化教條、另闢蹊徑' },
+        { id: 'M06', zh: '6 戀人', en: 'The Lovers', u: '選擇、契合、價值觀對齊、深度連結', r: '價值衝突、猶豫不決、關係失衡、逃避選擇' },
+        { id: 'M07', zh: '7 戰車', en: 'The Chariot', u: '意志力、突破前進、掌控方向、勝利', r: '方向不明、失控急躁、內在拉扯、受阻停頓' },
+        { id: 'M08', zh: '8 力量', en: 'Strength', u: '柔韌勇氣、內在穩定、耐心馴服、自信', r: '自我懷疑、情緒失控、能量耗竭、缺乏耐心' },
+        { id: 'M09', zh: '9 隱者', en: 'The Hermit', u: '獨處反思、內在探索、沉澱、尋找真理', r: '過度孤立、逃避現實、拒絕溝通、迷失方向' },
+        { id: 'M10', zh: '10 命運之輪', en: 'Wheel of Fortune', u: '轉折點、好運契機、週期變化、順勢而為', r: '抗拒改變、時機未到、重複舊模式、意外波折' },
+        { id: 'M11', zh: '11 正義', en: 'Justice', u: '公平客觀、因果平衡、理性決策、誠實', r: '偏頗失衡、逃避責任、資訊不對等、不公感' },
+        { id: 'M12', zh: '12 吊人', en: 'The Hanged Man', u: '換位思考、暫停等待、主動放下、新視角', r: '無謂犧牲、僵持不下、抗拒放手、白費力氣' },
+        { id: 'M13', zh: '13 死神', en: 'Death', u: '結束與重生、徹底轉化、告別舊階段', r: '抗拒結束、拖延放手、停滯不前、害怕改變' },
+        { id: 'M14', zh: '14 節制', en: 'Temperance', u: '調和平衡、循序漸進、耐心整合、療癒', r: '失衡極端、急躁失控、步調不一、過度消耗' },
+        { id: 'M15', zh: '15 惡魔', en: 'The Devil', u: '執念束縛、誘惑、物質慾望、自我設限', r: '覺察枷鎖、掙脫束縛、重掌主導權、戒除執著' },
+        { id: 'M16', zh: '16 高塔', en: 'The Tower', u: '突發變故、結構瓦解、真相揭露、破舊立新', r: '延遲崩解、恐懼劇變、內部震盪、逃避面對' },
+        { id: 'M17', zh: '17 星星', en: 'The Star', u: '希望、靈感、平靜修復、清晰願景', r: '信心動搖、感到疲憊、暫時迷茫、過度理想化' },
+        { id: 'M18', zh: '18 月亮', en: 'The Moon', u: '潛在不安、迷霧假象、直覺警訊、未知', r: '迷霧散去、真相浮現、克服恐懼、釐清誤會' },
+        { id: 'M19', zh: '19 太陽', en: 'The Sun', u: '明朗成功、活力自信、喜悅收穫、坦誠', r: '暫時低潮、過度樂觀、光芒受掩、延遲收穫' },
+        { id: 'M20', zh: '20 審判', en: 'Judgement', u: '覺醒召喚、總結評估、關鍵決定、重生', r: '自我批判、猶豫錯過、逃避檢視、未完課題' },
+        { id: 'M21', zh: '21 世界', en: 'The World', u: '圓滿達成、階段整合、跨越邊界、新起點', r: '尚未收尾、臨門一腳、缺乏完結感、延宕' }
+      ];
+
+      const MINOR_ARCANA = [
+        // 權杖 Wands
+        { id: 'W01', zh: '權杖王牌', en: 'Ace of Wands', u: '靈感爆發、新計畫啟動、熱情動能', r: '點子受阻、動力不足、延遲起步' },
+        { id: 'W02', zh: '權杖二', en: 'Two of Wands', u: '長遠規劃、評估格局、準備跨出舒適圈', r: '畏懼未知、計畫停紙上、猶豫不決' },
+        { id: 'W03', zh: '權杖三', en: 'Three of Wands', u: '向外拓展、遠見布局、等待成果回流', r: '進度延誤、眼界受限、預期落差' },
+        { id: 'W04', zh: '權杖四', en: 'Four of Wands', u: '階段慶祝、穩定歸屬、里程碑達成', r: '短暫不穩、過渡期、缺乏安全感' },
+        { id: 'W05', zh: '權杖五', en: 'Five of Wands', u: '良性競爭、意見磨合、混戰切磋', r: '逃避衝突、內耗僵局、競爭白熱化' },
+        { id: 'W06', zh: '權杖六', en: 'Six of Wands', u: '公開肯定、階段勝利、信心大增', r: '缺乏掌聲、自我懷疑、短暫受挫' },
+        { id: 'W07', zh: '權杖七', en: 'Seven of Wands', u: '堅守立場、迎戰壓力、捍衛成果', r: '疲於奔命、退讓妥協、防線鬆動' },
+        { id: 'W08', zh: '權杖八', en: 'Eight of Wands', u: '快速推進、好消息傳來、節奏加快', r: '進度卡關、溝通延誤、急躁出錯' },
+        { id: 'W09', zh: '權杖九', en: 'Nine of Wands', u: '咬牙堅持、高度戒備、最後一哩路', r: '精疲力竭、過度防衛、想放棄' },
+        { id: 'W10', zh: '權杖十', en: 'Ten of Wands', u: '重擔在身、責任過載、獨力苦撐', r: '學會卸載、委派分工、壓力崩潰邊緣' },
+        { id: 'W11', zh: '權杖侍者', en: 'Page of Wands', u: '好奇探索、新嘗試、充滿熱忱的消息', r: '三分鐘熱度、方向不定、缺乏執行力' },
+        { id: 'W12', zh: '權杖騎士', en: 'Knight of Wands', u: '果敢衝刺、行動派、追求刺激突破', r: '衝動魯莽、虎頭蛇尾、急躁失算' },
+        { id: 'W13', zh: '權杖皇后', en: 'Queen of Wands', u: '自信魅力、獨立果斷、熱情主導', r: '自信動搖、過度強勢、情緒焦躁' },
+        { id: 'W14', zh: '權杖國王', en: 'King of Wands', u: '遠見領袖、大格局、掌控全局魄力', r: '專斷獨行、急於求成、缺乏耐心' },
+
+        // 聖杯 Cups
+        { id: 'C01', zh: '聖杯王牌', en: 'Ace of Cups', u: '情感萌芽、內心豐盈、創意與善意', r: '情緒壓抑、內心乾涸、封閉自我' },
+        { id: 'C02', zh: '聖杯二', en: 'Two of Cups', u: '互信合作、情感共鳴、平等夥伴關係', r: '溝通失調、關係疏離、期待不對等' },
+        { id: 'C03', zh: '聖杯三', en: 'Three of Cups', u: '聚會歡慶、團隊互助、社群支持', r: '過度社交、小團體摩擦、缺乏歸屬' },
+        { id: 'C04', zh: '聖杯四', en: 'Four of Cups', u: '倦怠觀望、沉思抽離、忽略眼前機會', r: '重新振作、看見新選項、打破麻木' },
+        { id: 'C05', zh: '聖杯五', en: 'Five of Cups', u: '失落遺憾、聚焦損失、情緒低潮', r: '走出陰霾、接納現實、看見剩餘價值' },
+        { id: 'C06', zh: '聖杯六', en: 'Six of Cups', u: '懷舊重逢、純粹善意、過去資源回流', r: '沉溺過去、不願長大、準備向前看' },
+        { id: 'C07', zh: '聖杯七', en: 'Seven of Cups', u: '選項繁多、美好幻想、容易分心', r: '回歸務實、果斷篩選、看清幻象' },
+        { id: 'C08', zh: '聖杯八', en: 'Eight of Cups', u: '主動離場、尋求更高意義、告別現狀', r: '猶豫留戀、害怕離開、原地打轉' },
+        { id: 'C09', zh: '聖杯九', en: 'Nine of Cups', u: '心滿意足、願望達成、享受當下成果', r: '短暫空虛、過度放縱、期待過高' },
+        { id: 'C10', zh: '聖杯十', en: 'Ten of Cups', u: '情感圓滿、和諧歸屬、長遠幸福感', r: '表面和諧、價值分歧、內在失落' },
+        { id: 'C11', zh: '聖杯侍者', en: 'Page of Cups', u: '靈感溫柔、直覺敏銳、意外好意', r: '過度敏感、逃避現實、情緒化反應' },
+        { id: 'C12', zh: '聖杯騎士', en: 'Knight of Cups', u: '理想追求、浪漫提案、跟隨內心熱愛', r: '不切實際、情緒起伏、承諾難以兌現' },
+        { id: 'C13', zh: '聖杯皇后', en: 'Queen of Cups', u: '同理心強、直覺精準、情緒穩定滋養', r: '情緒過載、界線模糊、過度迎合他人' },
+        { id: 'C14', zh: '聖杯國王', en: 'King of Cups', u: '情緒成熟、沉穩包容、以柔克剛', r: '壓抑情緒、冷漠抽離、內心波濤暗湧' },
+
+        // 寶劍 Swords
+        { id: 'S01', zh: '寶劍王牌', en: 'Ace of Swords', u: '思路清晰、突破盲點、果斷決策', r: '思緒混亂、判斷失準、溝通受阻' },
+        { id: 'S02', zh: '寶劍二', en: 'Two of Swords', u: '兩難僵局、暫時迴避、資訊不足', r: '僵局打破、面對真相、不再拖延' },
+        { id: 'S03', zh: '寶劍三', en: 'Three of Swords', u: '刺痛真相、心碎失望、必要切割', r: '傷口癒合、釋放痛苦、走出悲傷' },
+        { id: 'S04', zh: '寶劍四', en: 'Four of Swords', u: '強制休息、養精蓄銳、暫離戰場', r: '休息不足、焦慮難安、準備重返行動' },
+        { id: 'S05', zh: '寶劍五', en: 'Five of Swords', u: '爭勝內耗、兩敗俱傷、利益衝突', r: '停戰止損、放下執念、避免無謂爭執' },
+        { id: 'S06', zh: '寶劍六', en: 'Six of Swords', u: '平靜過渡、離開風暴、邁向新環境', r: '拖泥帶水、抗拒搬遷、舊包袱未清' },
+        { id: 'S07', zh: '寶劍七', en: 'Seven of Swords', u: '策略巧取、獨立行動、保留底牌', r: '策略曝光、自欺欺人、需要坦誠面對' },
+        { id: 'S08', zh: '寶劍八', en: 'Eight of Swords', u: '自我設限、陷入盲區、無力感', r: '鬆綁解套、看清出路、重拾自主權' },
+        { id: 'S09', zh: '寶劍九', en: 'Nine of Swords', u: '過度焦慮、深夜內耗、放大擔憂', r: '壓力緩解、看清恐懼、尋求外部協助' },
+        { id: 'S10', zh: '寶劍十', en: 'Ten of Swords', u: '觸底反彈、徹底結束、黎明前夕', r: '緩慢復原、抗拒終結、避免重蹈覆轍' },
+        { id: 'S11', zh: '寶劍侍者', en: 'Page of Swords', u: '敏銳觀察、蒐集情報、思維敏捷', r: '言語犀利、草率下結論、八卦分心' },
+        { id: 'S12', zh: '寶劍騎士', en: 'Knight of Swords', u: '直切核心、極速執行、邏輯強悍', r: '急躁衝撞、忽略細節、言語傷人' },
+        { id: 'S13', zh: '寶劍皇后', en: 'Queen of Swords', u: '客觀冷靜、界線分明、一針見血', r: '過度挑剔、冷酷防衛、情緒壓抑' },
+        { id: 'S14', zh: '寶劍國王', en: 'King of Swords', u: '理性權威、戰略思維、公正判斷', r: '過度嚴苛、剛愎自用、缺乏人情味' },
+
+        // 錢幣 Pentacles
+        { id: 'P01', zh: '錢幣王牌', en: 'Ace of Pentacles', u: '實質機會、財運啟動、穩健新基礎', r: '機會流失、財務規劃不足、起步延遲' },
+        { id: 'P02', zh: '錢幣二', en: 'Two of Pentacles', u: '彈性調度、多工平衡、靈活應變', r: '顧此失彼、時間財務吃緊、需要減法' },
+        { id: 'P03', zh: '錢幣三', en: 'Three of Pentacles', u: '專業協作、打磨品質、技能獲肯定', r: '團隊默契不足、品質敷衍、各自為政' },
+        { id: 'P04', zh: '錢幣四', en: 'Four of Pentacles', u: '保守儲蓄、守成穩健、控制風險', r: '過度緊縮、害怕流失、需要適度流動' },
+        { id: 'P05', zh: '錢幣五', en: 'Five of Pentacles', u: '資源吃緊、短暫低谷、孤立無援感', r: '財務止血、找到援手、逐步走出寒冬' },
+        { id: 'P06', zh: '錢幣六', en: 'Six of Pentacles', u: '資源流動、互惠回饋、收支平衡', r: '付出不對等、資源分配不均、防範依賴' },
+        { id: 'P07', zh: '錢幣七', en: 'Seven of Pentacles', u: '盤點成果、耐心等待、評估長期投報', r: '急於收割、回報不如預期、調整策略' },
+        { id: 'P08', zh: '錢幣八', en: 'Eight of Pentacles', u: '專注打磨、工匠精神、穩定累積實力', r: '重複枯燥、缺乏精進、流於完美主義' },
+        { id: 'P09', zh: '錢幣九', en: 'Nine of Pentacles', u: '財務獨立、自給自足、享受累積成果', r: '過度勞累、依賴單一來源、忽視生活品質' },
+        { id: 'P10', zh: '錢幣十', en: 'Ten of Pentacles', u: '長期累積、豐盛傳承、穩固資產格局', r: '財務波動、長遠規劃不足、體制摩擦' },
+        { id: 'P11', zh: '錢幣侍者', en: 'Page of Pentacles', u: '務實學習、新技能、踏實起步的機會', r: '缺乏專注、眼高手低、執行拖延' },
+        { id: 'P12', zh: '錢幣騎士', en: 'Knight of Pentacles', u: '穩紮穩打、可靠耐力、按部就班交付', r: '過度僵化、進度緩慢、陷入一成不變' },
+        { id: 'P13', zh: '錢幣皇后', en: 'Queen of Pentacles', u: '務實豐盛、資源管理佳、兼顧工作生活', r: '過度操勞、忽略自我、財務安全感不足' },
+        { id: 'P14', zh: '錢幣國王', en: 'King of Pentacles', u: '商業頭腦、穩健掌控、豐盛與信譽', r: '過度保守、唯利是圖、固守舊方法' }
+      ];
+
+      const FULL_DECK = [...MAJOR_ARCANA, ...MINOR_ARCANA];
+
+      /* =========================================
+         2. 牌陣定義
+         ========================================= */
+      const SPREADS = [
+        {
+          id: 'single',
+          name: '單張指引',
+          desc: '1 張：核心指引',
+          positions: ['核心指引']
+        },
+        {
+          id: 'three',
+          name: '三張牌陣',
+          desc: '3 張：現況 / 阻礙 / 建議',
+          positions: ['現況', '阻礙', '建議']
+        },
+        {
+          id: 'choice',
+          name: '五張二選一',
+          desc: '5 張：現況 / 選項 A 過程與結果 / 選項 B 過程與結果',
+          positions: ['現況', '選項 A 過程', '選項 A 結果', '選項 B 過程', '選項 B 結果']
+        },
+        {
+          id: 'annual',
+          name: '年度牌陣 (12+1)',
+          desc: '13 張：1月～12月 + 年度核心總結',
+          positions: [
+            '1 月', '2 月', '3 月', '4 月', '5 月', '6 月',
+            '7 月', '8 月', '9 月', '10 月', '11 月', '12 月',
+            '年度核心總結'
+          ]
+        }
+      ];
+
+      /* =========================================
+         3. 應用程式狀態
+         ========================================= */
+      const state = {
+        question: '',
+        recommendedSpreadId: 'three',
+        selectedSpreadId: 'three',
+        drawMode: null, // null（未選擇）| 'one' | 'all'
+        isShuffling: false,
+        deck: [],
+        drawnCards: [], // { positionIndex, positionName, card, isReversed }
+        clarifiers: []  // { targetPositionIndex, targetPositionName, card, isReversed }
+      };
+
+      /* =========================================
+         4. DOM 參照
+         ========================================= */
+      const els = {
+        questionInput: document.getElementById('questionInput'),
+        recHint: document.getElementById('recHint'),
+        spreadGrid: document.getElementById('spreadGrid'),
+        remainCount: document.getElementById('remainCount'),
+        btnResetDeck: document.getElementById('btnResetDeck'),
+        modeOneBtn: document.getElementById('modeOneBtn'),
+        modeAllBtn: document.getElementById('modeAllBtn'),
+        resultContainer: document.getElementById('resultContainer'),
+        drawActionFooter: document.getElementById('drawActionFooter'),
+        clarifierSection: document.getElementById('clarifierSection'),
+        clarifierCountBadge: document.getElementById('clarifierCountBadge'),
+        clarifierTargetSelect: document.getElementById('clarifierTargetSelect'),
+        btnDrawClarifier: document.getElementById('btnDrawClarifier'),
+        promptSection: document.getElementById('promptSection'),
+        promptOutput: document.getElementById('promptOutput'),
+        btnCopyPrompt: document.getElementById('btnCopyPrompt'),
+        copyToast: document.getElementById('copyToast'),
+        btnResetTop: document.getElementById('btnResetTop'),
+        btnResetBottom: document.getElementById('btnResetBottom')
+      };
+
+      /* =========================================
+         5. Fisher-Yates 洗牌與強化減速煞車動畫（方案 A）
+         ========================================= */
+      function shuffleDeck() {
+        const arr = FULL_DECK.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        return arr;
+      }
+
+      function getCurrentSpread() {
+        return SPREADS.find(s => s.id === state.selectedSpreadId) || SPREADS[1];
+      }
+
+      function popCardFromDeck() {
+        if (state.deck.length === 0) return null;
+        const card = state.deck.shift();
+        const isReversed = Math.random() < 0.5;
+        return { card, isReversed };
+      }
+
+      /**
+       * 方案 A 強化減速洗牌動畫（總長約 2.6 秒）：
+       * - 第一階段（0.8s）：每 ~45ms 快速閃現 1~78 亂數，營造洗牌翻動感
+       * - 第二階段（1.8s）：從 0 累加至 78，採用分段煞車曲線：
+       *   0 -> 65 快速攀升（約 0.62s）
+       *   66 -> 73 明顯放慢（約 0.48s）
+       *   74 -> 75 -> 76 -> 77 -> 78 逐張煞車跳動（約 0.70s），最後在 78 觸發金色脈衝彈跳
+       */
+      function runShuffleAnimation(onComplete) {
+        if (state.isShuffling) return;
+        state.isShuffling = true;
+        els.btnResetDeck.disabled = true;
+        els.btnResetDeck.textContent = '洗牌中...';
+        els.remainCount.classList.remove('pop');
+        els.remainCount.classList.add('shuffling');
+
+        const phase1Duration = 800; // 0.8s 亂數快閃
+        const phase2Duration = 1800; // 1.8s 強化減速累加
+        const flashInterval = 45;
+        const startTime = performance.now();
+        let lastFlashTime = 0;
+
+        // 精準分段減速映射函數（progress: 0 -> 1，回傳 0 -> 78）
+        function mapCountWithStrongBraking(p) {
+          if (p <= 0.34) {
+            // 0 ~ 65：快速攀升
+            const localP = p / 0.34;
+            return Math.round(localP * 65);
+          } else if (p <= 0.61) {
+            // 66 ~ 73：明顯減速
+            const localP = (p - 0.34) / 0.27;
+            const eased = 1 - Math.pow(1 - localP, 2.2);
+            return 65 + Math.round(eased * 8);
+          } else {
+            // 74, 75, 76, 77, 78：最後 5 張逐張機械煞車感
+            const localP = (p - 0.61) / 0.39;
+            if (localP < 0.14) return 74;
+            if (localP < 0.31) return 75;
+            if (localP < 0.52) return 76;
+            if (localP < 0.77) return 77;
+            return 78;
+          }
+        }
+
+        function tick(now) {
+          const elapsed = now - startTime;
+
+          if (elapsed < phase1Duration) {
+            if (now - lastFlashTime >= flashInterval) {
+              const randNum = Math.floor(Math.random() * 78) + 1;
+              els.remainCount.textContent = String(randNum);
+              lastFlashTime = now;
+            }
+            requestAnimationFrame(tick);
+          } else if (elapsed < phase1Duration + phase2Duration) {
+            const p = (elapsed - phase1Duration) / phase2Duration;
+            const val = mapCountWithStrongBraking(Math.min(1, Math.max(0, p)));
+            els.remainCount.textContent = String(val);
+            requestAnimationFrame(tick);
+          } else {
+            // 歸位 78 並觸發金色脈衝彈跳
+            els.remainCount.textContent = '78';
+            els.remainCount.classList.remove('shuffling');
+            void els.remainCount.offsetWidth; // 強制重繪以重啟動畫
+            els.remainCount.classList.add('pop');
+
+            els.btnResetDeck.disabled = false;
+            els.btnResetDeck.textContent = '↻ 重洗';
+            state.isShuffling = false;
+            if (typeof onComplete === 'function') onComplete();
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      function resetSession(options = {}) {
+        const { keepQuestion = false, animateShuffle = false } = options;
+
+        if (!keepQuestion) {
+          state.question = '';
+          els.questionInput.value = '';
+          detectRecommendedSpread('');
+        }
+
+        state.deck = shuffleDeck();
+        state.drawnCards = [];
+        state.clarifiers = [];
+        state.drawMode = null; // 重置為尚未選擇抽牌模式
+        els.copyToast.classList.remove('show');
+
+        renderAll();
+
+        if (animateShuffle) {
+          runShuffleAnimation(() => {
+            renderDrawPanel();
+          });
+        }
+      }
+
+      /* =========================================
+         6. 問題關鍵字自動推薦牌陣
+         ========================================= */
+      function detectRecommendedSpread(text) {
+        const q = text.trim();
+        let recId = 'three';
+        let reason = '預設推薦「三張牌陣」，適合多數日常問題。';
+
+        if (/(明年|年度|2027|整年|流年)/.test(q)) {
+          recId = 'annual';
+          reason = '偵測到年度／整年關鍵字，系統推薦「年度牌陣 (12+1)」。';
+        } else if (/(選|還是|二選一|A|B)/.test(q)) {
+          recId = 'choice';
+          reason = '偵測到二選一關鍵字，系統推薦「五張二選一」。';
+        } else if (/(今日|每日|單張|今天)/.test(q)) {
+          recId = 'single';
+          reason = '偵測到今日／單張指引關鍵字，系統推薦「單張指引」。';
+        }
+
+        state.recommendedSpreadId = recId;
+        els.recHint.textContent = q
+          ? `✦ ${reason}`
+          : '✦ 輸入問題後，系統會自動標記「系統推薦」牌陣（你隨時可手動切換）。';
+        renderSpreads();
+      }
+
+      /* =========================================
+         7. 渲染介面各區塊
+         ========================================= */
+      function renderSpreads() {
+        els.spreadGrid.innerHTML = '';
+        SPREADS.forEach(spread => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'spread-btn' + (state.selectedSpreadId === spread.id ? ' selected' : '');
+          const isRec = state.recommendedSpreadId === spread.id;
+
+          btn.innerHTML = `
+            <div class="spread-top">
+              <span class="spread-name">${spread.name}</span>
+              ${isRec ? '<span class="rec-badge">系統推薦</span>' : ''}
+            </div>
+            <span class="spread-desc">${spread.desc}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (state.isShuffling) return;
+            if (state.selectedSpreadId !== spread.id) {
+              state.selectedSpreadId = spread.id;
+              resetSession({ keepQuestion: true, animateShuffle: false });
+            }
+          });
+          els.spreadGrid.appendChild(btn);
+        });
+      }
+
+      function renderDrawPanel() {
+        const spread = getCurrentSpread();
+        const total = spread.positions.length;
+        const drawnCount = state.drawnCards.length;
+        const isComplete = drawnCount >= total;
+
+        if (!state.isShuffling) {
+          els.remainCount.textContent = String(state.deck.length);
+        }
+
+        // 更新二選一模式按鈕（初始皆中性立體；選中其一後另一顆退暗）
+        els.modeOneBtn.classList.remove('selected', 'dimmed');
+        els.modeAllBtn.classList.remove('selected', 'dimmed');
+
+        if (state.drawMode === 'one') {
+          els.modeOneBtn.classList.add('selected');
+          els.modeAllBtn.classList.add('dimmed');
+        } else if (state.drawMode === 'all') {
+          els.modeAllBtn.classList.add('selected');
+          els.modeOneBtn.classList.add('dimmed');
+        }
+
+        // 渲染 04【列陣】卡片底部的抽牌按鈕
+        els.drawActionFooter.innerHTML = '';
+
+        if (isComplete) {
+          els.drawActionFooter.innerHTML = '<div class="draw-complete-msg">✦ 已完成本局主牌陣抽牌</div>';
+          return;
+        }
+
+        // 尚未選擇抽牌模式：灰暗鎖定
+        if (state.drawMode === null) {
+          const lockedBtn = document.createElement('button');
+          lockedBtn.type = 'button';
+          lockedBtn.className = 'btn-locked btn-full';
+          lockedBtn.disabled = true;
+          lockedBtn.textContent = '請先於上方選擇抽牌方式';
+          els.drawActionFooter.appendChild(lockedBtn);
+          return;
+        }
+
+        const nextPosName = spread.positions[drawnCount];
+
+        if (state.drawMode === 'one') {
+          const drawBtn = document.createElement('button');
+          drawBtn.type = 'button';
+          drawBtn.className = 'btn-gold btn-full';
+          drawBtn.disabled = state.isShuffling;
+          drawBtn.textContent = drawnCount === 0
+            ? `抽出第一張牌（${nextPosName}）`
+            : `抽出下一張牌（${nextPosName}）`;
+
+          drawBtn.addEventListener('click', () => {
+            if (state.isShuffling) return;
+            const picked = popCardFromDeck();
+            if (!picked) return;
+
+            state.drawnCards.push({
+              positionIndex: drawnCount,
+              positionName: nextPosName,
+              card: picked.card,
+              isReversed: picked.isReversed
+            });
+            renderAll();
+
+            // 保持抽牌按鈕自然在可視範圍內
+            requestAnimationFrame(() => {
+              els.drawActionFooter.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          });
+
+          els.drawActionFooter.appendChild(drawBtn);
+        } else {
+          const remainingToDraw = total - drawnCount;
+          const drawAllBtn = document.createElement('button');
+          drawAllBtn.type = 'button';
+          drawAllBtn.className = 'btn-gold btn-full';
+          drawAllBtn.disabled = state.isShuffling;
+          drawAllBtn.textContent = drawnCount === 0
+            ? `一鍵抽出全部 ${total} 張牌`
+            : `一鍵抽出剩餘 ${remainingToDraw} 張牌`;
+
+          drawAllBtn.addEventListener('click', () => {
+            if (state.isShuffling) return;
+            for (let i = drawnCount; i < total; i++) {
+              const picked = popCardFromDeck();
+              if (!picked) break;
+              state.drawnCards.push({
+                positionIndex: i,
+                positionName: spread.positions[i],
+                card: picked.card,
+                isReversed: picked.isReversed
+              });
+            }
+            renderAll();
+          });
+
+          els.drawActionFooter.appendChild(drawAllBtn);
+        }
+      }
+
+      function renderResults() {
+        if (state.drawnCards.length === 0) {
+          const hint = state.drawMode === null
+            ? '尚未抽牌，請先於上方選擇抽牌方式。'
+            : '牌陣已就緒，請點擊下方金色按鈕開始抽牌。';
+          els.resultContainer.innerHTML = `<div class="empty-placeholder">${hint}</div>`;
+          return;
+        }
+
+        const ul = document.createElement('ul');
+        ul.className = 'result-list';
+
+        state.drawnCards.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'result-item';
+
+          const orientText = item.isReversed ? '逆位' : '正位';
+          const orientClass = item.isReversed ? 'orient-reversed' : 'orient-upright';
+          const kw = item.isReversed ? item.card.r : item.card.u;
+
+          const boundClarifiers = state.clarifiers.filter(c => c.targetPositionIndex === item.positionIndex);
+          const clarifierHtml = boundClarifiers.map(c => {
+            const cOrient = c.isReversed ? '逆位' : '正位';
+            const cKw = c.isReversed ? c.card.r : c.card.u;
+            return `
+              <div class="clarifier-sub">
+                ↳ [補牌澄清] <strong>${c.card.zh} (${c.card.en})</strong> — ${cOrient}<br>
+                <span style="opacity: 0.92;">關鍵字：${cKw}</span>
+              </div>
+            `;
+          }).join('');
+
+          li.innerHTML = `
+            <div class="result-main">
+              <span class="pos-tag">[${item.positionName}]</span>
+              <span class="card-name">${item.card.zh} (${item.card.en})</span>
+              <span class="orient-badge ${orientClass}">${orientText}</span>
+            </div>
+            <div class="card-kw">關鍵字：${kw}</div>
+            ${clarifierHtml}
+          `;
+          ul.appendChild(li);
+        });
+
+        els.resultContainer.innerHTML = '';
+        els.resultContainer.appendChild(ul);
+      }
+
+      function renderClarifierSection() {
+        const spread = getCurrentSpread();
+        const isMainComplete = state.drawnCards.length >= spread.positions.length;
+
+        if (!isMainComplete) {
+          els.clarifierSection.classList.add('hidden');
+          return;
+        }
+
+        els.clarifierSection.classList.remove('hidden');
+        els.clarifierCountBadge.textContent = `已補：${state.clarifiers.length} / 2 張`;
+
+        const prevSelected = els.clarifierTargetSelect.value;
+        els.clarifierTargetSelect.innerHTML = '';
+        state.drawnCards.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = String(item.positionIndex);
+          opt.textContent = `針對「${item.positionName}」（${item.card.zh}）補牌`;
+          els.clarifierTargetSelect.appendChild(opt);
+        });
+        if (prevSelected && Number(prevSelected) < state.drawnCards.length) {
+          els.clarifierTargetSelect.value = prevSelected;
+        }
+
+        const reachedLimit = state.clarifiers.length >= 2 || state.deck.length === 0;
+        els.btnDrawClarifier.disabled = reachedLimit;
+        els.btnDrawClarifier.className = reachedLimit ? 'btn-locked' : 'btn-gold';
+        els.btnDrawClarifier.textContent = reachedLimit ? '已達補牌上限 (2 張)' : '補抽 1 張澄清牌';
+      }
+
+      function renderPromptSection() {
+        const spread = getCurrentSpread();
+        const isMainComplete = state.drawnCards.length >= spread.positions.length;
+
+        if (!isMainComplete) {
+          els.promptSection.classList.add('hidden');
+          return;
+        }
+
+        els.promptSection.classList.remove('hidden');
+        const qText = state.question.trim() || '（未填寫具體問題，請就整體能量與牌面趨勢解讀）';
+
+        const lines = [];
+        lines.push('請擔任資深塔羅解牌師，不要只是背誦單張牌義，請結合我的提問背景與各位置之間的關聯做綜合推演，語氣務實直白，最後給出具體可執行的建議。');
+        lines.push('');
+        lines.push(`【問題】\n${qText}`);
+        lines.push('');
+        lines.push(`【牌陣】\n${spread.name}（共 ${spread.positions.length} 張）`);
+        lines.push('');
+        lines.push('【抽牌結果】');
+
+        state.drawnCards.forEach((item, idx) => {
+          const orient = item.isReversed ? '逆位' : '正位';
+          lines.push(`${idx + 1}. [${item.positionName}] ${item.card.zh} (${item.card.en}) — ${orient}`);
+
+          const bound = state.clarifiers.filter(c => c.targetPositionIndex === item.positionIndex);
+          bound.forEach(c => {
+            const cOrient = c.isReversed ? '逆位' : '正位';
+            lines.push(`   ↳ [補牌澄清] ${c.card.zh} (${c.card.en}) — ${cOrient}`);
+          });
+        });
+
+        els.promptOutput.value = lines.join('\n');
+      }
+
+      function renderAll() {
+        renderSpreads();
+        renderDrawPanel();
+        renderResults();
+        renderClarifierSection();
+        renderPromptSection();
+      }
+
+      /* =========================================
+         8. 事件監聽
+         ========================================= */
+      els.questionInput.addEventListener('input', (e) => {
+        state.question = e.target.value;
+        detectRecommendedSpread(state.question);
+        if (!els.promptSection.classList.contains('hidden')) {
+          renderPromptSection();
+        }
+      });
+
+      els.modeOneBtn.addEventListener('click', () => {
+        if (state.isShuffling) return;
+        state.drawMode = 'one';
+        renderDrawPanel();
+        renderResults();
+      });
+
+      els.modeAllBtn.addEventListener('click', () => {
+        if (state.isShuffling) return;
+        state.drawMode = 'all';
+        renderDrawPanel();
+        renderResults();
+      });
+
+      els.btnDrawClarifier.addEventListener('click', () => {
+        if (state.isShuffling || state.clarifiers.length >= 2 || state.deck.length === 0) return;
+        const targetIdx = parseInt(els.clarifierTargetSelect.value, 10);
+        const targetCard = state.drawnCards.find(d => d.positionIndex === targetIdx);
+        if (!targetCard) return;
+
+        const picked = popCardFromDeck();
+        if (!picked) return;
+
+        state.clarifiers.push({
+          targetPositionIndex: targetIdx,
+          targetPositionName: targetCard.positionName,
+          card: picked.card,
+          isReversed: picked.isReversed
+        });
+        renderAll();
+      });
+
+      // 可靠的一鍵複製（相容平板瀏覽器與 iFrame 預覽）
+      els.btnCopyPrompt.addEventListener('click', () => {
+        const text = els.promptOutput.value;
+        let copied = false;
+
+        try {
+          els.promptOutput.focus();
+          els.promptOutput.select();
+          els.promptOutput.setSelectionRange(0, text.length);
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+
+        if (copied) {
+          showCopyToast('✓ 已複製！可直接貼給 AI 解牌');
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showCopyToast('✓ 已複製！可直接貼給 AI 解牌'))
+            .catch(() => showCopyToast('請長按上方文字框手動全選複製。'));
+        } else {
+          showCopyToast('請長按上方文字框手動全選複製。');
+        }
+      });
+
+      function showCopyToast(msg) {
+        els.copyToast.textContent = msg;
+        els.copyToast.classList.add('show');
+        setTimeout(() => {
+          els.copyToast.classList.remove('show');
+        }, 3500);
+      }
+
+      els.btnResetTop.addEventListener('click', () => {
+        resetSession({ keepQuestion: false, animateShuffle: true });
+      });
+
+      els.btnResetDeck.addEventListener('click', () => {
+        resetSession({ keepQuestion: true, animateShuffle: true });
+      });
+
+      els.btnResetBottom.addEventListener('click', () => {
+        resetSession({ keepQuestion: false, animateShuffle: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // 初始化
+      window.addEventListener('load', () => {
+        state.deck = shuffleDeck();
+        detectRecommendedSpread('');
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
+```
